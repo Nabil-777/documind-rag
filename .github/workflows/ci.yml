@@ -1,0 +1,23 @@
+name: DocuMind RAG CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest ruff
+      - name: Lint (ruff)
+        run: ruff check app eval tests
+      - name: Run unit, API, and RAG eval regression gate
+        run: pytest -v
+      - name: Print RAG Evaluation Benchmark
+        run: python eval/run_eval.py

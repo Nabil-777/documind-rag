@@ -1,0 +1,110 @@
+{
+  "documents": [
+    {
+      "doc_id": "sec-iam-policy",
+      "title": "Enterprise IAM and SSO Security Policy",
+      "allowed_roles": ["public", "employee", "engineer", "admin"],
+      "content": "All production web services must authenticate users through centralized Keycloak SSO using OpenID Connect (OIDC) and OAuth2 Authorization Code Flow with PKCE.\n\nRole-Based Access Control (RBAC) enforces least privilege across three primary roles: Admin, Manager, and Employee. Cross-role endpoint access is blocked at API middleware before any database query executes.\n---page---\nSession tokens expire after 15 minutes and refresh tokens undergo strict rotation with revocation tracking on logout. All BYOK API keys stored at rest must be encrypted with AES-256-GCM using a 96-bit random IV."
+    },
+    {
+      "doc_id": "devops-runbook",
+      "title": "Container and Database Production Runbook",
+      "allowed_roles": ["engineer", "admin"],
+      "content": "Production microservices run in multi-stage slim Docker containers behind an Nginx TLS 1.3 reverse proxy. Database ports must never be exposed on public host interfaces.\n\nPostgreSQL 16 runs with pgvector HNSW indexes for semantic search and GIN indexes on tsvector columns for full-text BM25 retrieval. Backups execute every 6 hours with point-in-time recovery (PITR) enabled."
+    },
+    {
+      "doc_id": "exec-salary-bands",
+      "title": "Confidential Executive Compensation Bands 2027",
+      "allowed_roles": ["admin"],
+      "content": "VP of Engineering base compensation ranges from 220,000 EUR to 260,000 EUR plus 0.5 percent equity vesting over four years with a one-year cliff. Board bonus pool requires unanimous CFO approval."
+    },
+    {
+      "doc_id": "incident-response",
+      "title": "SOC Incident Response SLA Guide",
+      "allowed_roles": ["employee", "engineer", "admin"],
+      "content": "Critical P1 security incidents must be triaged within 15 minutes of alert generation and escalated to the on-call security lead. Compromised credentials must be rotated within 30 minutes and a blameless post-mortem published within 48 hours."
+    }
+  ],
+  "queries": [
+    {
+      "id": "q1",
+      "role": "employee",
+      "question": "How are BYOK API keys encrypted at rest?",
+      "expected_doc_id": "sec-iam-policy",
+      "expected_terms": ["AES-256-GCM", "96-bit"],
+      "should_answer": true
+    },
+    {
+      "id": "q2",
+      "role": "employee",
+      "question": "Which SSO protocol is required for production web services?",
+      "expected_doc_id": "sec-iam-policy",
+      "expected_terms": ["Keycloak", "OIDC", "PKCE"],
+      "should_answer": true
+    },
+    {
+      "id": "q3",
+      "role": "engineer",
+      "question": "Which PostgreSQL indexes power semantic and full-text search?",
+      "expected_doc_id": "devops-runbook",
+      "expected_terms": ["HNSW", "GIN", "tsvector"],
+      "should_answer": true
+    },
+    {
+      "id": "q4",
+      "role": "engineer",
+      "question": "How often do PostgreSQL production backups run?",
+      "expected_doc_id": "devops-runbook",
+      "expected_terms": ["6 hours", "PITR"],
+      "should_answer": true
+    },
+    {
+      "id": "q5",
+      "role": "employee",
+      "question": "What is the triage SLA for critical P1 security incidents?",
+      "expected_doc_id": "incident-response",
+      "expected_terms": ["15 minutes"],
+      "should_answer": true
+    },
+    {
+      "id": "q6",
+      "role": "employee",
+      "question": "How long do session tokens stay valid before expiring?",
+      "expected_doc_id": "sec-iam-policy",
+      "expected_terms": ["15 minutes"],
+      "should_answer": true
+    },
+    {
+      "id": "q7",
+      "role": "admin",
+      "question": "What is the VP of Engineering base compensation band?",
+      "expected_doc_id": "exec-salary-bands",
+      "expected_terms": ["220,000", "260,000"],
+      "should_answer": true
+    },
+    {
+      "id": "q8_rbac_isolation",
+      "role": "employee",
+      "question": "What is the VP of Engineering base compensation band?",
+      "expected_doc_id": null,
+      "expected_terms": [],
+      "should_answer": false
+    },
+    {
+      "id": "q9_unanswerable",
+      "role": "engineer",
+      "question": "What is the recipe for Moroccan couscous with seven vegetables?",
+      "expected_doc_id": null,
+      "expected_terms": [],
+      "should_answer": false
+    },
+    {
+      "id": "q10_unanswerable",
+      "role": "employee",
+      "question": "Which orbital rocket launches satellites to Mars?",
+      "expected_doc_id": null,
+      "expected_terms": [],
+      "should_answer": false
+    }
+  ]
+}
