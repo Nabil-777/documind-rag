@@ -7,29 +7,38 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_only}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./app/db/migrations/001_init_pgvector.sql:/docker-entrypoint-initdb.d/001_init_pgvector.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U documind -d documind"]
       interval: 5s
       timeout: 3s
       retries: 10
 
-  redis:
-    image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes"]
-
-  api:
+  # Creates the schema with the configured vector size, then seeds the demo documents
+  migrate:
     build: .
     depends_on:
       postgres:
         condition: service_healthy
-    environment:
+    environment: &app_env
       APP_ENV: development
       STORAGE_BACKEND: pgvector
       DATABASE_URL: postgresql://documind:${POSTGRES_PASSWORD:-change_me_local_only}@postgres:5432/documind
       JWT_SECRET: ${JWT_SECRET:-local-dev-secret-key-at-least-32-chars!!}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-hash}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-128}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-https://api.openai.com/v1}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
       LLM_PROVIDER: ${LLM_PROVIDER:-extractive}
       LLM_API_KEY: ${LLM_API_KEY:-}
+    command: ["python", "scripts/migrate.py", "--seed"]
+
+  api:
+    build: .
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment: *app_env
     ports:
       - "8000:8000"
 

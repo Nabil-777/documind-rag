@@ -25,10 +25,12 @@ class HmacJwtAuthAdapter:
     def __init__(self, secret: str) -> None:
         self._secret = secret.encode("utf-8")
 
-    def issue_token(self, user_id: str, roles: list[str], ttl_seconds: int = 3600) -> str:
+    def issue_token(self, user_id: str, roles: list[str], ttl_seconds: int = 3600, *, demo: bool = False) -> str:
         header = _b64url_encode(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode("utf-8"))
         now = int(time.time())
         claims = {"sub": user_id, "roles": [r.lower() for r in roles], "iat": now, "exp": now + ttl_seconds}
+        if demo:
+            claims["demo"] = True
         payload = _b64url_encode(json.dumps(claims, separators=(",", ":")).encode("utf-8"))
         signing_input = f"{header}.{payload}".encode("ascii")
         sig = _b64url_encode(hmac.new(self._secret, signing_input, hashlib.sha256).digest())
@@ -55,4 +57,8 @@ class HmacJwtAuthAdapter:
         raw_roles = claims.get("roles")
         if not sub or not isinstance(raw_roles, list) or not raw_roles:
             raise AuthenticationError("Token missing subject or roles")
-        return AuthContext(user_id=sub, roles=frozenset(str(r).lower() for r in raw_roles))
+        return AuthContext(
+            user_id=sub,
+            roles=frozenset(str(r).lower() for r in raw_roles),
+            is_demo=claims.get("demo") is True,
+        )

@@ -8,6 +8,23 @@ on:
 jobs:
   test-and-eval:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: documind_test
+          POSTGRES_USER: documind
+          POSTGRES_PASSWORD: ci_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U documind -d documind_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Runs the pgvector store integration tests against the service above
+      TEST_DATABASE_URL: postgresql://documind:ci_only_password@localhost:5432/documind_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,8 +33,8 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt pytest ruff
       - name: Lint (ruff)
-        run: ruff check app eval tests
-      - name: Run unit, API, and RAG eval regression gate
+        run: ruff check app eval tests scripts
+      - name: Run unit, API, pgvector and RAG eval regression gate
         run: pytest -v
       - name: Print RAG Evaluation Benchmark
         run: python eval/run_eval.py

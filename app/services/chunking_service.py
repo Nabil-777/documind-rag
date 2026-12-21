@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import re
 
-PAGE_SPLIT_RE = re.compile(r"\f+|\n---page---\n", re.I)
+# One separator per page break: an empty page ("\f\f") must still advance the page number
+PAGE_SPLIT_RE = re.compile(r"\f|\n---page---\n", re.IGNORECASE)
 
 
 def _split_long_paragraph(paragraph: str, max_chars: int, overlap: int) -> list[str]:

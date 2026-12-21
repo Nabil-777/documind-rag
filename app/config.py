@@ -18,6 +18,18 @@ class AppConfig:
     llm_base_url: str
     llm_model: str
     demo_mode: bool = False
+    # Demo tokens may not ingest or delete. On by default with a persistent store,
+    # where anyone with the public demo could otherwise wipe or fill the database.
+    demo_read_only: bool = False
+    embedding_provider: str = "hash"
+    embedding_api_key: str = ""
+    embedding_base_url: str = ""
+    embedding_model: str = ""
+    # A chunk counts as evidence when it covers MIN_TERM_COVERAGE of the question's
+    # IDF-weighted terms, or its cosine reaches MIN_VECTOR_SCORE. Both were tuned on
+    # eval/dataset.json for the hash embedder; recalibrate for neural embeddings.
+    min_vector_score: float = 0.45
+    min_term_coverage: float = 0.35
 
     @classmethod
     def from_env(cls) -> AppConfig:
@@ -38,7 +50,15 @@ class AppConfig:
         origins = tuple(o.strip() for o in raw_origins.split(",") if o.strip())
 
         default_demo = "true" if env != "production" else "false"
-        demo_mode = os.getenv("DEMO_MODE", default_demo).strip().lower() in {"1", "true", "yes"}
+        demo_mode = _flag("DEMO_MODE", default_demo)
+        demo_read_only = _flag("DEMO_READ_ONLY", "true" if storage == "pgvector" else "false")
+
+        embedding_provider = os.getenv("EMBEDDING_PROVIDER", "hash").strip().lower()
+        if embedding_provider not in {"hash", "openai"}:
+            raise ValueError(f"Unsupported EMBEDDING_PROVIDER: {embedding_provider}")
+        embedding_api_key = os.getenv("EMBEDDING_API_KEY", "").strip()
+        if embedding_provider == "openai" and not embedding_api_key:
+            raise ValueError("EMBEDDING_API_KEY is required when EMBEDDING_PROVIDER=openai")
 
         return cls(
             env=env,
@@ -53,4 +73,15 @@ class AppConfig:
             llm_base_url=os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1").strip(),
             llm_model=os.getenv("LLM_MODEL", "llama-3.3-70b-versatile").strip(),
             demo_mode=demo_mode,
+            demo_read_only=demo_read_only,
+            embedding_provider=embedding_provider,
+            embedding_api_key=embedding_api_key,
+            embedding_base_url=os.getenv("EMBEDDING_BASE_URL", "https://api.openai.com/v1").strip(),
+            embedding_model=os.getenv("EMBEDDING_MODEL", "text-embedding-3-small").strip(),
+            min_vector_score=float(os.getenv("MIN_VECTOR_SCORE", "0.45")),
+            min_term_coverage=float(os.getenv("MIN_TERM_COVERAGE", "0.35")),
         )
+
+
+def _flag(name: str, default: str) -> bool:
+    return os.getenv(name, default).strip().lower() in {"1", "true", "yes"}

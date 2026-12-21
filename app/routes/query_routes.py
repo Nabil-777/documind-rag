@@ -1,6 +1,6 @@
-from __future__ import annotations
-
-from typing import Any
+# No `from __future__ import annotations` here: FastAPI must resolve the local
+# `Auth` alias at definition time, and postponed annotations would hide it.
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends
 
@@ -11,10 +11,10 @@ from app.services.rag_service import RAGService
 
 def create_query_router(service: RAGService, auth_port: AuthTokenPort) -> APIRouter:
     router = APIRouter(prefix="/api", tags=["rag"])
-    get_auth = make_auth_dependency(auth_port)
+    Auth = Annotated[AuthContext, Depends(make_auth_dependency(auth_port))]
 
     @router.post("/query")
-    def query_knowledge_base(payload: Any = Body(...), auth: AuthContext = Depends(get_auth)) -> dict[str, Any]:
+    def query_knowledge_base(payload: Annotated[Any, Body()], auth: Auth) -> dict[str, Any]:
         return service.answer_question(auth, payload)
 
     return router

@@ -4,7 +4,13 @@ import time
 from typing import Any
 
 from app.services.hybrid_search import hybrid_rank
-from app.services.ports import AuthContext, ChunkStorePort, EmbeddingPort, LLMSynthesizerPort, ScoredChunk
+from app.services.ports import (
+    AuthContext,
+    ChunkStorePort,
+    EmbeddingPort,
+    LLMSynthesizerPort,
+    ScoredChunk,
+)
 from app.validators.query_validator import validate_query_payload
 
 REFUSAL_MESSAGE = (
@@ -21,11 +27,17 @@ class RAGService:
         synthesizer: LLMSynthesizerPort,
         *,
         min_relevance_score: float = 0.18,
+        min_vector_score: float = 0.45,
+        min_term_coverage: float = 0.35,
+        candidate_pool: int = 50,
     ) -> None:
         self._store = store
         self._embedder = embedder
         self._synthesizer = synthesizer
         self._min_relevance_score = min_relevance_score
+        self._min_vector_score = min_vector_score
+        self._min_term_coverage = min_term_coverage
+        self._candidate_pool = candidate_pool
 
     def answer_question(self, auth: AuthContext, raw_payload: Any) -> dict[str, Any]:
         t0 = time.perf_counter()
@@ -33,9 +45,14 @@ class RAGService:
         question = data["question"]
         top_k = data["top_k"]
 
-        authorized_chunks = self._store.fetch_authorized_chunks(auth.roles)
         query_vec = self._embedder.embed(question)
-        ranked = hybrid_rank(question, query_vec, authorized_chunks, top_k=top_k)
+        # RBAC is applied by the store, before any ranking or synthesis
+        candidates = self._store.search_candidates(
+            auth.roles, question, query_vec, max(self._candidate_pool, top_k * 10)
+        )
+        ranked = hybrid_rank(
+            question, query_vec, candidates, top_k=top_k, min_vector_score=self._min_vector_score
+        )
 
         grounded = self._filter_grounded(ranked)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -71,15 +88,14 @@ class RAGService:
             "authorized_scope": sorted(auth.roles),
         }
 
+    def _is_evidence(self, s: ScoredChunk) -> bool:
+        # Evidence is a chunk that covers enough of the question's key terms, or a
+        # strong vector match (the path that lets neural embeddings answer paraphrases)
+        return s.rrf_score >= self._min_relevance_score and (
+            s.term_coverage >= self._min_term_coverage or s.vector_score >= self._min_vector_score
+        )
+
     def _filter_grounded(self, ranked: list[ScoredChunk]) -> list[ScoredChunk]:
-        if not ranked:
+        if not ranked or not self._is_evidence(ranked[0]):
             return []
-        top_score = ranked[0].rrf_score
-        if top_score < self._min_relevance_score:
-            return []
-        if ranked[0].bm25_score == 0.0 and ranked[0].vector_score < 0.25:
-            return []
-        return [
-            s for s in ranked
-            if s.rrf_score >= self._min_relevance_score and (s.bm25_score > 0.0 or s.vector_score >= 0.22)
-        ]
+        return [s for s in ranked if self._is_evidence(s)]

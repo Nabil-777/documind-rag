@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.error
 import urllib.request
 
 from app.services.hybrid_search import tokenize
@@ -79,5 +80,6 @@ class OpenAICompatibleSynthesizer:
             with urllib.request.urlopen(req, timeout=15) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
                 return body["choices"][0]["message"]["content"].strip()
-        except Exception:
+        except (urllib.error.URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+            # Network failure or an unexpected response shape: answer extractively instead
             return self._fallback.synthesize(question, chunks)

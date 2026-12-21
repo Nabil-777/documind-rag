@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Body
 from fastapi.responses import HTMLResponse
@@ -87,7 +87,7 @@ def create_ui_router(
         return HTMLResponse(content=html_content)
 
     @router.post("/api/demo/token")
-    def issue_demo_token(payload: Any = Body(...)) -> dict[str, Any]:
+    def issue_demo_token(payload: Annotated[Any, Body()]) -> dict[str, Any]:
         if not config.demo_mode:
             raise ForbiddenError("Demo token endpoint is disabled in this environment")
         if not isinstance(payload, dict):
@@ -96,8 +96,14 @@ def create_ui_router(
         if role not in DEMO_ROLES:
             raise ValidationError(f"role must be one of: {', '.join(sorted(DEMO_ROLES))}")
         user_id = f"demo-{role}"
-        token = auth_port.issue_token(user_id=user_id, roles=[role], ttl_seconds=3600)
-        return {"token": token, "user_id": user_id, "roles": [role], "expires_in": 3600}
+        token = auth_port.issue_token(user_id=user_id, roles=[role], ttl_seconds=3600, demo=True)
+        return {
+            "token": token,
+            "user_id": user_id,
+            "roles": [role],
+            "expires_in": 3600,
+            "read_only": config.demo_read_only,
+        }
 
     @router.post("/api/demo/seed")
     def trigger_demo_seed() -> dict[str, Any]:

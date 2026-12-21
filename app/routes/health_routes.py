@@ -15,6 +15,9 @@ def create_health_router(config: AppConfig) -> APIRouter:
             "service": "documind-rag",
             "storage": config.storage_backend,
             "llm_provider": config.llm_provider,
+            "embedding_provider": config.embedding_provider,
+            "demo_mode": str(config.demo_mode).lower(),
+            "demo_read_only": str(config.demo_read_only).lower(),
         }
 
     return router

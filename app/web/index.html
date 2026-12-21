@@ -221,6 +221,8 @@
     .role-checks { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted); }
     .role-checks label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
     .form-msg { font-size: 12px; }
+    .file-pick { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 5px; }
+    .file-pick input { padding: 6px; }
 
     /* Chat area */
     .chat-panel { min-height: 620px; }
@@ -383,8 +385,9 @@
           <button id="toggleIngestBtn" class="btn-sm">+ Add Doc</button>
         </div>
         <form id="ingestForm" class="ingest-form">
-          <input id="docTitle" type="text" placeholder="Document title (e.g. Q1 Cloud Budget)" required minlength="2" maxlength="160" />
-          <textarea id="docContent" placeholder="Document text content (min 20 characters)..." required minlength="20"></textarea>
+          <input id="docTitle" type="text" placeholder="Document title (optional for a PDF: defaults to its file name)" maxlength="160" />
+          <textarea id="docContent" placeholder="Document text content (min 20 characters)..." minlength="20"></textarea>
+          <label class="file-pick">or upload a PDF (max 10 MB): <input id="docFile" type="file" accept="application/pdf,.pdf" /></label>
           <div class="role-checks">
             <span>Allowed roles:</span>
             <label><input type="checkbox" value="public" /> public</label>
@@ -426,7 +429,7 @@
   </main>
 
   <script>
-    const state = { role: "admin", token: "", docs: [] };
+    const state = { role: "admin", token: "", docs: [], readOnly: false };
 
     const el = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -457,16 +460,19 @@
         return;
       }
       state.token = data.token;
+      state.readOnly = Boolean(data.read_only);
       el("sessionRole").textContent = role;
       el("scopeInfo").textContent = `scope: [${role}]`;
       el("jwtPreview").textContent = `HS256 Bearer ${data.token}`;
 
-      const perms = role === "admin" ? "read · ingest · delete" : role === "engineer" ? "read · ingest" : "read only";
+      const perms = state.readOnly ? "read only (public demo)"
+        : role === "admin" ? "read · ingest · delete" : role === "engineer" ? "read · ingest" : "read only";
       el("sessionPerms").textContent = perms;
 
-      const canIngest = role === "admin" || role === "engineer";
+      const canIngest = !state.readOnly && (role === "admin" || role === "engineer" || role === "manager");
       el("toggleIngestBtn").disabled = !canIngest;
-      el("toggleIngestBtn").title = canIngest ? "Ingest a new document" : "Employee role is read-only (403 on ingest)";
+      el("toggleIngestBtn").title = state.readOnly ? "The public demo is read-only"
+        : canIngest ? "Ingest a new document" : "Employee role is read-only (403 on ingest)";
       if (!canIngest) el("ingestForm").classList.remove("open");
 
       await loadDocuments();
@@ -485,7 +491,7 @@
 
       el("docList").innerHTML = state.docs.map((d) => {
         const chips = (d.allowed_roles || []).map((r) => `<span class="chip ${esc(r)}">${esc(r)}</span>`).join("");
-        const delBtn = state.role === "admin"
+        const delBtn = state.role === "admin" && !state.readOnly
           ? `<button class="btn-danger" data-del="${esc(d.doc_id)}">Delete</button>`
           : "";
         return `
@@ -493,7 +499,7 @@
             <div class="doc-top">
               <div>
                 <div class="doc-title">${esc(d.title)}</div>
-                <div class="doc-id">${esc(d.doc_id)} &middot; ${d.chunk_count} chunk(s)</div>
+                <div class="doc-id">${esc(d.doc_id)} &middot; ${d.chunks} chunk(s)</div>
               </div>
               ${delBtn}
             </div>
@@ -617,18 +623,37 @@
     el("ingestForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const roles = [...el("ingestForm").querySelectorAll("input[type=checkbox]:checked")].map((i) => i.value);
-      const res = await fetch("/api/documents", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${state.token}`,
-        },
-        body: JSON.stringify({
-          title: el("docTitle").value.trim(),
-          content: el("docContent").value.trim(),
-          allowed_roles: roles.length ? roles : ["public"],
-        }),
-      });
+      const file = el("docFile").files[0];
+      let res;
+      if (file) {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("title", el("docTitle").value.trim());
+        form.append("allowed_roles", (roles.length ? roles : ["public"]).join(","));
+        res = await fetch("/api/documents/upload", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${state.token}` },
+          body: form,
+        });
+      } else {
+        if (el("docContent").value.trim().length < 20) {
+          el("ingestMsg").style.color = "var(--red)";
+          el("ingestMsg").textContent = "Paste at least 20 characters of text, or choose a PDF";
+          return;
+        }
+        res = await fetch("/api/documents", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${state.token}`,
+          },
+          body: JSON.stringify({
+            title: el("docTitle").value.trim(),
+            content: el("docContent").value.trim(),
+            allowed_roles: roles.length ? roles : ["public"],
+          }),
+        });
+      }
       const data = await res.json();
       if (!res.ok) {
         el("ingestMsg").style.color = "var(--red)";
@@ -636,9 +661,11 @@
         return;
       }
       el("ingestMsg").style.color = "var(--emerald)";
-      el("ingestMsg").textContent = `Indexed ${data.doc_id} (${data.chunk_count} chunk(s))`;
+      const pages = data.pages ? `, ${data.pages} page(s)` : "";
+      el("ingestMsg").textContent = `Indexed ${data.doc_id} (${data.chunks_indexed} chunk(s)${pages})`;
       el("docTitle").value = "";
       el("docContent").value = "";
+      el("docFile").value = "";
       await loadDocuments();
     });
 

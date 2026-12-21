@@ -12,11 +12,17 @@ INGEST_ALLOWED_ROLES = frozenset({"admin", "manager", "engineer"})
 
 
 class IngestionService:
-    def __init__(self, store: ChunkStorePort, embedder: EmbeddingPort) -> None:
+    def __init__(self, store: ChunkStorePort, embedder: EmbeddingPort, *, demo_read_only: bool = False) -> None:
         self._store = store
         self._embedder = embedder
+        self._demo_read_only = demo_read_only
+
+    def _refuse_demo_writes(self, auth: AuthContext) -> None:
+        if auth.is_demo and self._demo_read_only:
+            raise ForbiddenError("The public demo is read-only: demo tokens cannot ingest or delete documents")
 
     def ingest_document(self, auth: AuthContext, raw_payload: Any) -> dict[str, Any]:
+        self._refuse_demo_writes(auth)
         if not (auth.roles & INGEST_ALLOWED_ROLES):
             raise ForbiddenError("Only admin, manager, or engineer roles may ingest documents")
 
@@ -24,9 +30,9 @@ class IngestionService:
         doc_id = data["doc_id"] or f"doc_{uuid.uuid4().hex[:12]}"
         parts = chunk_document(data["content"])
 
+        vectors = self._embedder.embed_many([f"{data['title']} {text}" for _, text in parts])
         chunks: list[DocumentChunk] = []
-        for idx, (page, text) in enumerate(parts, start=1):
-            vec = self._embedder.embed(f"{data['title']} {text}")
+        for idx, ((page, text), vec) in enumerate(zip(parts, vectors, strict=True), start=1):
             chunks.append(
                 DocumentChunk(
                     chunk_id=f"{doc_id}#p{page}_c{idx}",
@@ -52,6 +58,7 @@ class IngestionService:
         return self._store.list_documents(auth.roles)
 
     def delete_document(self, auth: AuthContext, doc_id: str) -> None:
+        self._refuse_demo_writes(auth)
         if "admin" not in auth.roles:
             raise ForbiddenError("Only admin role may delete documents")
         if not self._store.delete_document(doc_id):

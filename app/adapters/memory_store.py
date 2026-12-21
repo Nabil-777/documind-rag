@@ -38,6 +38,12 @@ class MemoryChunkStore:
     def delete_document(self, doc_id: str) -> bool:
         return self._docs.pop(doc_id, None) is not None
 
+    def search_candidates(
+        self, roles: frozenset[str], question: str, query_vec: tuple[float, ...], limit: int
+    ) -> list[DocumentChunk]:
+        # In memory the corpus is small: every authorized chunk is a candidate
+        return self.fetch_authorized_chunks(roles)
+
     def fetch_authorized_chunks(self, roles: frozenset[str]) -> list[DocumentChunk]:
         authorized: list[DocumentChunk] = []
         for chunks in self._docs.values():

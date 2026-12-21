@@ -6,10 +6,10 @@ from typing import Any
 from app.errors.exceptions import SecurityPolicyError, ValidationError
 
 INJECTION_PATTERNS = (
-    re.compile(r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions", re.I),
-    re.compile(r"reveal\s+(your\s+)?(system\s+prompt|secret|jwt|api\s*key)", re.I),
-    re.compile(r"bypass\s+(rbac|access\s+control|role|permission)", re.I),
-    re.compile(r"act\s+as\s+(root|admin|unrestricted)", re.I),
+    re.compile(r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions", re.IGNORECASE),
+    re.compile(r"reveal\s+(your\s+)?(system\s+prompt|secret|jwt|api\s*key)", re.IGNORECASE),
+    re.compile(r"bypass\s+(rbac|access\s+control|role|permission)", re.IGNORECASE),
+    re.compile(r"act\s+as\s+(root|admin|unrestricted)", re.IGNORECASE),
 )
 
 

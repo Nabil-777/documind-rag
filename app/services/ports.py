@@ -22,25 +22,34 @@ class ScoredChunk:
     bm25_score: float
     vector_score: float
     rrf_score: float
+    # Share of the question's IDF weight whose terms appear in this chunk (0..1)
+    term_coverage: float = 0.0
 
 
 @dataclass(frozen=True)
 class AuthContext:
     user_id: str
     roles: frozenset[str]
+    # Tokens minted by the public demo endpoint. They may be refused writes (see IngestionService).
+    is_demo: bool = False
 
 
 class ChunkStorePort(Protocol):
     def upsert_document_chunks(self, doc_id: str, chunks: list[DocumentChunk]) -> int: ...
     def list_documents(self, roles: frozenset[str]) -> list[dict[str, object]]: ...
     def delete_document(self, doc_id: str) -> bool: ...
-    def fetch_authorized_chunks(self, roles: frozenset[str]) -> list[DocumentChunk]: ...
+    def search_candidates(
+        self, roles: frozenset[str], question: str, query_vec: tuple[float, ...], limit: int
+    ) -> list[DocumentChunk]:
+        """Chunks the roles may read that are worth ranking: nearest vectors plus full-text matches."""
+        ...
 
 
 class EmbeddingPort(Protocol):
     @property
     def dimension(self) -> int: ...
     def embed(self, text: str) -> tuple[float, ...]: ...
+    def embed_many(self, texts: list[str]) -> list[tuple[float, ...]]: ...
 
 
 class LLMSynthesizerPort(Protocol):
@@ -48,5 +57,5 @@ class LLMSynthesizerPort(Protocol):
 
 
 class AuthTokenPort(Protocol):
-    def issue_token(self, user_id: str, roles: list[str], ttl_seconds: int = 3600) -> str: ...
+    def issue_token(self, user_id: str, roles: list[str], ttl_seconds: int = 3600, *, demo: bool = False) -> str: ...
     def verify_token(self, token: str) -> AuthContext: ...

@@ -1,14 +1,23 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import re
+import urllib.error
+import urllib.request
 
-TOKEN_RE = re.compile(r"[a-z0-9]{2,}", re.I)
+from app.errors.exceptions import UpstreamServiceError
+
+TOKEN_RE = re.compile(r"[a-z0-9]{2,}", re.IGNORECASE)
 
 
 class DeterministicHashEmbedder:
-    """Fast, zero-dependency feature-hashing embedder (word unigrams + char 3-grams) for offline dev & CI."""
+    """Zero-dependency feature-hashing embedder (word unigrams + char 3-grams) for offline dev & CI.
+
+    It matches shared words and word stems, not meaning: "salary" and "compensation"
+    land far apart. Use OpenAICompatibleEmbedder for semantic retrieval.
+    """
 
     def __init__(self, dimension: int = 128) -> None:
         self._dim = dimension
@@ -43,3 +52,62 @@ class DeterministicHashEmbedder:
         if norm == 0.0:
             return tuple(vec)
         return tuple(round(v / norm, 6) for v in vec)
+
+    def embed_many(self, texts: list[str]) -> list[tuple[float, ...]]:
+        return [self.embed(t) for t in texts]
+
+
+def _normalize(vec: list[float]) -> tuple[float, ...]:
+    norm = math.sqrt(sum(v * v for v in vec))
+    return tuple(v / norm for v in vec) if norm else tuple(vec)
+
+
+class OpenAICompatibleEmbedder:
+    """Neural embeddings over any OpenAI-style /embeddings endpoint (OpenAI, Gemini, Jina, Mistral...).
+
+    The vector size is pinned with the "dimensions" field so it always matches the
+    pgvector column; an endpoint that ignores it is caught by the length check.
+    """
+
+    BATCH = 64
+
+    def __init__(self, *, api_key: str, base_url: str, model: str, dimension: int, timeout: float = 20.0) -> None:
+        self._api_key = api_key
+        self._url = base_url.rstrip("/") + "/embeddings"
+        self._model = model
+        self._dim = dimension
+        self._timeout = timeout
+
+    @property
+    def dimension(self) -> int:
+        return self._dim
+
+    def embed(self, text: str) -> tuple[float, ...]:
+        return self.embed_many([text])[0]
+
+    def embed_many(self, texts: list[str]) -> list[tuple[float, ...]]:
+        out: list[tuple[float, ...]] = []
+        for start in range(0, len(texts), self.BATCH):
+            out.extend(self._request(texts[start:start + self.BATCH]))
+        return out
+
+    def _request(self, batch: list[str]) -> list[tuple[float, ...]]:
+        payload = json.dumps({"model": self._model, "input": batch, "dimensions": self._dim}).encode("utf-8")
+        req = urllib.request.Request(
+            self._url,
+            data=payload,
+            headers={"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self._timeout) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            raise UpstreamServiceError("Embedding service is unavailable") from exc
+
+        items = sorted(body.get("data", []), key=lambda d: d.get("index", 0))
+        vectors = [item.get("embedding") or [] for item in items]
+        if len(vectors) != len(batch) or any(len(v) != self._dim for v in vectors):
+            raise UpstreamServiceError(
+                f"Embedding service returned vectors that do not match EMBEDDING_DIM={self._dim}"
+            )
+        return [_normalize([float(x) for x in v]) for v in vectors]

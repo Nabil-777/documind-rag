@@ -37,3 +37,10 @@ class NotFoundError(AppError):
 class SecurityPolicyError(AppError):
     status_code = 422
     code = "SECURITY_POLICY_VIOLATION"
+
+
+class UpstreamServiceError(AppError):
+    """An external dependency (embedding API, database) failed or answered badly."""
+
+    status_code = 503
+    code = "UPSTREAM_UNAVAILABLE"
