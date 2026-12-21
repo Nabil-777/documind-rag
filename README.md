@@ -43,21 +43,32 @@ Run live via `python3 eval/run_eval.py` and enforced as a CI regression gate in 
 
 ## Quickstart
 
-### 1. Local Development & Tests (Zero external services needed)
+### 1. Local Development, Interactive UI & Tests (Zero external services needed)
 ```bash
 pip install -r requirements.txt pytest
 pytest -v
 python3 eval/run_eval.py
 uvicorn app.main:app --reload --port 8000
+# Open http://localhost:8000 for the interactive RBAC RAG Console
+# Open http://localhost:8000/docs for Swagger / OpenAPI docs
 ```
 
-### 2. Full Production Stack (PostgreSQL 16 + `pgvector` + Redis + FastAPI)
+### 2. Interactive Demo Console (`GET /`)
+In development/demo mode (`DEMO_MODE=true`), DocuMind pre-seeds 4 role-scoped enterprise documents (`HR Policy`, `JWT Rotation Runbook`, `Security Playbook`, and `Admin-Only Executive Bonus Pool`) and serves a zero-build Web UI at `/` where you can:
+- Switch live between signed HS256 JWT roles (`Admin`, `Engineer`, `Employee`) and watch unauthorized documents disappear immediately.
+- Run one-click scenarios for **Grounded Citations**, **RBAC Isolation Refusal**, **Out-of-Domain Refusal**, and **422 Prompt-Injection Blocking**.
+- Ingest new role-scoped documents (`Admin`/`Engineer`) and inspect per-chunk `RRF`, `BM25`, and `Vector` scores.
+
+*(Set `APP_ENV=production` and `DEMO_MODE=false` to disable `/api/demo/*` endpoints completely in production.)*
+
+### 3. Full Production Stack (PostgreSQL 16 + `pgvector` + Redis + FastAPI)
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-### 3. API Endpoints
+### 4. API Endpoints
+- `GET /` — Interactive RBAC RAG Web Console
 - `GET /api/health` — Service & storage backend health check
 - `POST /api/documents` — Chunk, embed, and index an RBAC-scoped document (`admin`/`manager`/`engineer`)
 - `GET /api/documents` — List documents authorized for the caller's JWT roles

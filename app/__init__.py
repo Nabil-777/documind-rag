@@ -13,6 +13,7 @@ from app.http.middleware import register_middleware
 from app.routes.document_routes import create_document_router
 from app.routes.health_routes import create_health_router
 from app.routes.query_routes import create_query_router
+from app.routes.ui_routes import create_ui_router, seed_demo_documents
 from app.services.ingestion_service import IngestionService
 from app.services.ports import ChunkStorePort, EmbeddingPort, LLMSynthesizerPort
 from app.services.rag_service import RAGService
@@ -50,7 +51,12 @@ def create_app(
 
     register_middleware(app, cfg)
     register_error_handlers(app)
+    app.include_router(create_ui_router(cfg, ingestion_svc, auth_port))
     app.include_router(create_health_router(cfg))
     app.include_router(create_document_router(ingestion_svc, auth_port))
     app.include_router(create_query_router(rag_svc, auth_port))
+
+    if cfg.demo_mode and cfg.storage_backend == "memory":
+        seed_demo_documents(ingestion_svc)
+
     return app

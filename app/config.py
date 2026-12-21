@@ -17,6 +17,7 @@ class AppConfig:
     llm_api_key: str
     llm_base_url: str
     llm_model: str
+    demo_mode: bool = False
 
     @classmethod
     def from_env(cls) -> AppConfig:
@@ -33,8 +34,11 @@ class AppConfig:
         if env == "production" and (len(jwt_secret) < 32 or "dev-only" in jwt_secret):
             raise ValueError("JWT_SECRET must be >= 32 chars in production")
 
-        raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173")
+        raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000")
         origins = tuple(o.strip() for o in raw_origins.split(",") if o.strip())
+
+        default_demo = "true" if env != "production" else "false"
+        demo_mode = os.getenv("DEMO_MODE", default_demo).strip().lower() in {"1", "true", "yes"}
 
         return cls(
             env=env,
@@ -48,4 +52,5 @@ class AppConfig:
             llm_api_key=os.getenv("LLM_API_KEY", "").strip(),
             llm_base_url=os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1").strip(),
             llm_model=os.getenv("LLM_MODEL", "llama-3.3-70b-versatile").strip(),
+            demo_mode=demo_mode,
         )
