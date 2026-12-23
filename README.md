@@ -6,6 +6,8 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector%20%2B%20tsvector-4169E1?logo=postgresql&logoColor=white)](https://github.com/pgvector/pgvector)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00BABC.svg)](LICENSE)
 
+**[Live demo](https://documind-rag-yt6h.onrender.com)** (free hosting: the first load can take about a minute). Ask *"How much extra money can the bosses share this year?"* as Admin, then as Employee.
+
 **RBAC-scoped RAG engine with hybrid retrieval and an evaluation harness**, built with **Python, FastAPI, PostgreSQL (`pgvector` + `tsvector`, local or [Neon](https://neon.tech)) and a hexagonal (ports & adapters) architecture**.
 
 What it does: every chunk carries the roles allowed to read it, the store filters by role *before* anything is ranked, retrieval fuses BM25 and vector similarity, answers cite their chunks inline, and the engine refuses when the evidence is weak instead of guessing. A CI eval measures all of this, including where it falls short.
