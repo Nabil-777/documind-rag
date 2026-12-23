@@ -11,6 +11,7 @@ from app.adapters.llm_adapter import (
 from app.adapters.memory_store import MemoryChunkStore
 from app.adapters.pdf_extractor import MAX_PDF_BYTES, extract_pdf_text
 from app.adapters.pgvector_store import PgVectorChunkStore
+from app.adapters.reranker import LocalCrossEncoderReranker
 from app.config import AppConfig
 from app.http.error_handlers import register_error_handlers
 from app.http.middleware import register_middleware
@@ -19,7 +20,12 @@ from app.routes.health_routes import create_health_router
 from app.routes.query_routes import create_query_router
 from app.routes.ui_routes import create_ui_router, seed_demo_documents
 from app.services.ingestion_service import IngestionService
-from app.services.ports import ChunkStorePort, EmbeddingPort, LLMSynthesizerPort
+from app.services.ports import (
+    ChunkStorePort,
+    EmbeddingPort,
+    LLMSynthesizerPort,
+    RerankerPort,
+)
 from app.services.rag_service import RAGService
 
 
@@ -29,6 +35,7 @@ def create_app(
     store: ChunkStorePort | None = None,
     embedder: EmbeddingPort | None = None,
     synthesizer: LLMSynthesizerPort | None = None,
+    reranker: RerankerPort | None = None,
 ) -> FastAPI:
     cfg = config or AppConfig.from_env()
     chunk_store = store or (
@@ -57,6 +64,8 @@ def create_app(
         min_relevance_score=cfg.min_relevance_score,
         min_vector_score=cfg.min_vector_score,
         min_term_coverage=cfg.min_term_coverage,
+        reranker=reranker or (LocalCrossEncoderReranker(model=cfg.reranker_model) if cfg.reranker == "local" else None),
+        min_rerank_score=cfg.min_rerank_score,
     )
 
     app = FastAPI(title="DocuMind RAG", version="1.0.0")

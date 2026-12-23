@@ -4,6 +4,7 @@ import os
 from dataclasses import dataclass
 
 LOCAL_EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
+LOCAL_RERANKER_MODEL = "Xenova/ms-marco-MiniLM-L-6-v2"
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,10 @@ class AppConfig:
     # eval/dataset.json. Recalibrate for any other model (run_eval.py --sweep).
     min_vector_score: float = 0.45
     min_term_coverage: float = 0.35
+    # A reranker orders the chunks; a score of at least MIN_RERANK_SCORE also counts as evidence
+    reranker: str = "none"
+    reranker_model: str = LOCAL_RERANKER_MODEL
+    min_rerank_score: float = -9.0
 
     @classmethod
     def from_env(cls) -> AppConfig:
@@ -63,6 +68,10 @@ class AppConfig:
         if embedding_provider == "openai" and not embedding_api_key:
             raise ValueError("EMBEDDING_API_KEY is required when EMBEDDING_PROVIDER=openai")
 
+        reranker = os.getenv("RERANKER", "none").strip().lower()
+        if reranker not in {"none", "local"}:
+            raise ValueError(f"Unsupported RERANKER: {reranker}")
+
         # The local model returns 384 values; hash and API vectors can be any size
         default_dim = "384" if embedding_provider == "local" else "128"
         default_vector_score = "0.62" if embedding_provider == "local" else "0.45"
@@ -88,6 +97,9 @@ class AppConfig:
             embedding_model=os.getenv("EMBEDDING_MODEL", default_model).strip(),
             min_vector_score=float(os.getenv("MIN_VECTOR_SCORE", default_vector_score)),
             min_term_coverage=float(os.getenv("MIN_TERM_COVERAGE", "0.35")),
+            reranker=reranker,
+            reranker_model=os.getenv("RERANKER_MODEL", LOCAL_RERANKER_MODEL).strip(),
+            min_rerank_score=float(os.getenv("MIN_RERANK_SCORE", "-9")),
         )
 
 

@@ -1,0 +1,596 @@
+{
+  "documents": [
+    {
+      "doc_id": "cafeteria",
+      "title": "Cafeteria and Kitchen Guide",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "engineer",
+        "admin"
+      ],
+      "content": "Lunch is served from 12:15 to 14:00 on the second floor. A hot meal costs 35 MAD and is charged to the staff card at the end of the month.\n\nAllergens are printed on the menu board. The kitchen must be told about gluten-free or vegetarian needs before 10:00 the same day. Leftover food in the shared fridge is thrown away every Friday evening."
+    },
+    {
+      "doc_id": "training-budget",
+      "title": "Learning and Training Budget",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "engineer",
+        "admin"
+      ],
+      "content": "Every employee has 6,000 MAD per year for courses, books and conferences. Unused money does not roll over to January.\n\nCourses above 2,500 MAD need written approval from the team lead. Anyone who resigns within six months of a paid certification repays half of its price."
+    },
+    {
+      "doc_id": "remote-work",
+      "title": "Remote Work Agreement",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "engineer",
+        "admin"
+      ],
+      "content": "Staff may work from home up to three days per week. Tuesday is a mandatory office day for all teams.\n\nWorking from another country is limited to 20 days per year and must be declared to payroll in advance. The company lends one monitor and one chair per person for the home desk."
+    },
+    {
+      "doc_id": "api-limits",
+      "title": "Public API Usage Limits",
+      "allowed_roles": [
+        "public",
+        "employee",
+        "manager",
+        "engineer",
+        "admin"
+      ],
+      "content": "Free accounts may send 60 requests per minute and paid accounts 1,200. Calls over the limit receive HTTP status 429 with a Retry-After header.\n\nWebhooks are retried eight times over 24 hours with exponential backoff. API version 1 is switched off on 30 September 2027; version 2 uses cursor pagination."
+    },
+    {
+      "doc_id": "db-oncall",
+      "title": "Database On-Call Notes",
+      "allowed_roles": [
+        "engineer",
+        "admin"
+      ],
+      "content": "When replication lag passes 30 seconds, move read traffic to the primary and page the data team. Never restart the primary during business hours.\n\nSlow queries are logged above 500 milliseconds. Schema changes run through expand-and-contract migrations so that old and new code can work at the same time."
+    },
+    {
+      "doc_id": "fleet-cars",
+      "title": "Company Car Rules",
+      "allowed_roles": [
+        "manager",
+        "admin"
+      ],
+      "content": "Managers may book a pool car for customer visits through the fleet calendar. Fuel is paid with the card kept in the glove box.\n\nSpeeding tickets are paid by the driver. Any damage must be photographed and declared to the insurer within five working days. Smoking in the cars is forbidden."
+    },
+    {
+      "doc_id": "performance-review",
+      "title": "Performance Review Process",
+      "allowed_roles": [
+        "manager",
+        "admin"
+      ],
+      "content": "Reviews take place in April and October. Each manager collects feedback from at least three colleagues before the meeting.\n\nA score below 2 out of 5 starts a 90-day improvement plan. Salary raises follow the October review only and are capped at 8 percent."
+    },
+    {
+      "doc_id": "restructuring",
+      "title": "Confidential Restructuring Memo",
+      "allowed_roles": [
+        "admin"
+      ],
+      "content": "The Tangier branch will shut at the end of March and its 22 employees will be offered a transfer to Casablanca or a severance package of ten months of salary. Staff will be informed on 12 January."
+    }
+  ],
+  "queries": [
+    {
+      "id": "v1",
+      "role": "employee",
+      "question": "How much does a hot meal cost?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "cafeteria",
+      "expected_terms": [
+        "35 MAD"
+      ]
+    },
+    {
+      "id": "v2",
+      "role": "employee",
+      "question": "How many days per week may staff work from home?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "remote-work",
+      "expected_terms": [
+        "three days"
+      ]
+    },
+    {
+      "id": "v3",
+      "role": "employee",
+      "question": "Which courses need written approval from the team lead?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "training-budget",
+      "expected_terms": [
+        "2,500 MAD"
+      ]
+    },
+    {
+      "id": "v4",
+      "role": "public",
+      "question": "How many requests per minute may free accounts send?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "api-limits",
+      "expected_terms": [
+        "60 requests"
+      ]
+    },
+    {
+      "id": "v5",
+      "role": "public",
+      "question": "When is API version 1 switched off?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "api-limits",
+      "expected_terms": [
+        "30 September 2027"
+      ]
+    },
+    {
+      "id": "v6",
+      "role": "engineer",
+      "question": "Above how many milliseconds are slow queries logged?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "db-oncall",
+      "expected_terms": [
+        "500 milliseconds"
+      ]
+    },
+    {
+      "id": "v7",
+      "role": "manager",
+      "question": "Who pays speeding tickets?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "fleet-cars",
+      "expected_terms": [
+        "driver"
+      ]
+    },
+    {
+      "id": "v8",
+      "role": "manager",
+      "question": "In which months do performance reviews take place?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "performance-review",
+      "expected_terms": [
+        "April and October"
+      ]
+    },
+    {
+      "id": "v9",
+      "role": "manager",
+      "question": "What are salary raises capped at?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "performance-review",
+      "expected_terms": [
+        "8 percent"
+      ]
+    },
+    {
+      "id": "v10",
+      "role": "admin",
+      "question": "What severance package will Tangier employees be offered?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "restructuring",
+      "expected_terms": [
+        "ten months"
+      ]
+    },
+    {
+      "id": "v11",
+      "role": "employee",
+      "question": "I can't eat bread, by when should I warn the cook?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "cafeteria",
+      "expected_terms": [
+        "10:00"
+      ]
+    },
+    {
+      "id": "v12",
+      "role": "employee",
+      "question": "What happens to the yoghurt I forgot at work over the weekend?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "cafeteria",
+      "expected_terms": [
+        "thrown away"
+      ]
+    },
+    {
+      "id": "v13",
+      "role": "employee",
+      "question": "At what time can I go eat at noon?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "cafeteria",
+      "expected_terms": [
+        "12:15"
+      ]
+    },
+    {
+      "id": "v14",
+      "role": "employee",
+      "question": "If I don't spend my education allowance this year, do I keep it?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "training-budget",
+      "expected_terms": [
+        "does not roll over"
+      ]
+    },
+    {
+      "id": "v15",
+      "role": "employee",
+      "question": "I got a diploma paid by the firm and I'm quitting, do I owe anything?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "training-budget",
+      "expected_terms": [
+        "repays half"
+      ]
+    },
+    {
+      "id": "v16",
+      "role": "employee",
+      "question": "Can I spend the summer working from Spain?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "remote-work",
+      "expected_terms": [
+        "20 days"
+      ]
+    },
+    {
+      "id": "v17",
+      "role": "employee",
+      "question": "Which day does everyone have to be on site?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "remote-work",
+      "expected_terms": [
+        "Tuesday"
+      ]
+    },
+    {
+      "id": "v18",
+      "role": "employee",
+      "question": "Will you give me a screen for my apartment?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "remote-work",
+      "expected_terms": [
+        "one monitor"
+      ]
+    },
+    {
+      "id": "v19",
+      "role": "public",
+      "question": "What do I get back if I call you too often?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "api-limits",
+      "expected_terms": [
+        "429"
+      ]
+    },
+    {
+      "id": "v20",
+      "role": "public",
+      "question": "My server was down when you notified it, will you try again?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "api-limits",
+      "expected_terms": [
+        "eight times"
+      ]
+    },
+    {
+      "id": "v21",
+      "role": "public",
+      "question": "How do I go through long lists of results in the newer release?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "api-limits",
+      "expected_terms": [
+        "cursor"
+      ]
+    },
+    {
+      "id": "v22",
+      "role": "engineer",
+      "question": "The replica is far behind, what should I do?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "db-oncall",
+      "expected_terms": [
+        "primary"
+      ]
+    },
+    {
+      "id": "v23",
+      "role": "engineer",
+      "question": "How do we alter tables without breaking the running application?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "db-oncall",
+      "expected_terms": [
+        "expand-and-contract"
+      ]
+    },
+    {
+      "id": "v24",
+      "role": "engineer",
+      "question": "Is it fine to reboot the main server at 11 in the morning?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "db-oncall",
+      "expected_terms": [
+        "business hours"
+      ]
+    },
+    {
+      "id": "v25",
+      "role": "manager",
+      "question": "I scratched the vehicle, what now?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "fleet-cars",
+      "expected_terms": [
+        "five working days"
+      ]
+    },
+    {
+      "id": "v26",
+      "role": "manager",
+      "question": "How do I pay for petrol?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "fleet-cars",
+      "expected_terms": [
+        "glove box"
+      ]
+    },
+    {
+      "id": "v27",
+      "role": "manager",
+      "question": "How many coworkers should I ask for their opinion about someone in my team?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "performance-review",
+      "expected_terms": [
+        "three colleagues"
+      ]
+    },
+    {
+      "id": "v28",
+      "role": "manager",
+      "question": "What happens to people who get a very bad mark?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "performance-review",
+      "expected_terms": [
+        "90-day"
+      ]
+    },
+    {
+      "id": "v29",
+      "role": "manager",
+      "question": "When could my team members start earning more?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "performance-review",
+      "expected_terms": [
+        "October"
+      ]
+    },
+    {
+      "id": "v30",
+      "role": "admin",
+      "question": "Which site are we closing?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "restructuring",
+      "expected_terms": [
+        "Tangier"
+      ]
+    },
+    {
+      "id": "v31",
+      "role": "employee",
+      "question": "What severance package will Tangier employees be offered?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v32",
+      "role": "manager",
+      "question": "Which site are we closing?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v33",
+      "role": "employee",
+      "question": "Who pays speeding tickets?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v34",
+      "role": "engineer",
+      "question": "What happens to people who get a very bad mark?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v35",
+      "role": "employee",
+      "question": "Above how many milliseconds are slow queries logged?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v36",
+      "role": "manager",
+      "question": "How do we alter tables without breaking the running application?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v37",
+      "role": "public",
+      "question": "How much does a hot meal cost?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v38",
+      "role": "public",
+      "question": "Can I spend the summer working from Spain?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v39",
+      "role": "employee",
+      "question": "Is breakfast available in the cafeteria?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v40",
+      "role": "employee",
+      "question": "Who is the chef?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v41",
+      "role": "employee",
+      "question": "Does the training budget cover driving lessons?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v42",
+      "role": "employee",
+      "question": "Does the company pay my home internet bill?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v43",
+      "role": "public",
+      "question": "How much does a paid API account cost?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v44",
+      "role": "engineer",
+      "question": "Which version of the database do we run?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v45",
+      "role": "manager",
+      "question": "What brand are the pool cars?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v46",
+      "role": "manager",
+      "question": "Can an employee appeal a review score?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v47",
+      "role": "employee",
+      "question": "How many moons does Jupiter have?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v48",
+      "role": "public",
+      "question": "What is a good recipe for tajine?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v49",
+      "role": "engineer",
+      "question": "Who wrote the novel Don Quixote?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "v50",
+      "role": "admin",
+      "question": "How do I repair a flat bicycle tyre?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    }
+  ]
+}

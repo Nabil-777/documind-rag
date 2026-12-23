@@ -24,6 +24,8 @@ class ScoredChunk:
     rrf_score: float
     # Share of the question's IDF weight whose terms appear in this chunk (0..1)
     term_coverage: float = 0.0
+    # Raw reranker score, set only when a reranker is configured. It then decides the order
+    rerank_score: float | None = None
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,10 @@ class EmbeddingPort(Protocol):
     def dimension(self) -> int: ...
     def embed(self, text: str) -> tuple[float, ...]: ...
     def embed_many(self, texts: list[str]) -> list[tuple[float, ...]]: ...
+
+
+class RerankerPort(Protocol):
+    def score(self, question: str, passages: list[str]) -> list[float]: ...
 
 
 class LLMSynthesizerPort(Protocol):
