@@ -1,0 +1,496 @@
+{
+  "documents": [
+    {
+      "doc_id": "office-access",
+      "title": "Office Access and Visitors Guide",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "engineer",
+        "admin"
+      ],
+      "content": "The Casablanca office opens at 07:30 and closes at 20:00 on weekdays. Outside these hours a badge request must be approved by facilities one day in advance.\n\nVisitors sign in at reception, wear a red lanyard, and must be accompanied by their host at all times. Lost badges are deactivated immediately and a replacement costs 100 MAD."
+    },
+    {
+      "doc_id": "leave-policy",
+      "title": "Annual Leave and Absence Policy",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "engineer",
+        "admin"
+      ],
+      "content": "Staff earn 1.5 days of annual leave per month worked. Requests longer than five consecutive days need manager approval three weeks ahead.\n\nUp to six unused days carry over to the next year and expire on 31 March. A medical certificate is required from the third day of sick leave. New parents receive 14 weeks of maternity leave or 15 days of paternity leave at full pay."
+    },
+    {
+      "doc_id": "laptop-policy",
+      "title": "Company Laptop and Equipment Policy",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "engineer",
+        "admin"
+      ],
+      "content": "Laptops are replaced every four years. Screens must lock after five minutes of inactivity and full-disk encryption is mandatory.\n\nPersonal software may be installed only from the approved catalogue. Stolen equipment must be reported to the IT service desk within two hours so the device can be wiped remotely."
+    },
+    {
+      "doc_id": "refund-rules",
+      "title": "Customer Refund and Cancellation Rules",
+      "allowed_roles": [
+        "engineer",
+        "manager",
+        "admin"
+      ],
+      "content": "Subscriptions cancelled within 14 days of purchase are refunded in full. After that period, customers keep access until the end of the billing cycle and no partial refund is issued.\n\nSupport agents can approve refunds up to 200 EUR; larger amounts go to the finance team. Refunds reach the original payment card in five to ten business days."
+    },
+    {
+      "doc_id": "support-tiers",
+      "title": "Support Plans and Response Times",
+      "allowed_roles": [
+        "engineer",
+        "manager",
+        "admin"
+      ],
+      "content": "Basic plan tickets receive a first reply within 24 hours. Premium customers get a reply within 2 hours and a named account manager.\n\nChat is staffed from 08:00 to 22:00. Tickets with no customer reply for seven days are closed automatically and can be reopened for 30 days."
+    },
+    {
+      "doc_id": "vendor-contracts",
+      "title": "Vendor Contract Approval Procedure",
+      "allowed_roles": [
+        "manager",
+        "admin"
+      ],
+      "content": "Contracts above 50,000 MAD require review by the legal team and two competing quotes. Agreements renew automatically unless notice is given 60 days before the end date.\n\nSuppliers that process personal data must sign a data processing agreement before any access is granted."
+    },
+    {
+      "doc_id": "warehouse-ops",
+      "title": "Warehouse Shipping Handbook",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "admin"
+      ],
+      "content": "Orders confirmed before 14:00 leave the warehouse the same day. Fragile goods are double-boxed and marked with an orange label.\n\nCold-chain products are kept between 2 and 8 degrees Celsius; a shipment above 8 degrees for more than 30 minutes is discarded. Stock is counted every quarter."
+    },
+    {
+      "doc_id": "board-minutes",
+      "title": "Board Minutes: Acquisition Project Atlas",
+      "allowed_roles": [
+        "admin"
+      ],
+      "content": "The board approved an offer of 4.2 million EUR for the logistics startup Rimal, subject to due diligence ending on 15 June. The chief executive leads negotiations and the project stays confidential until signing."
+    }
+  ],
+  "queries": [
+    {
+      "id": "h1",
+      "role": "employee",
+      "question": "When does the Casablanca office close on weekdays?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "office-access",
+      "expected_terms": [
+        "20:00"
+      ]
+    },
+    {
+      "id": "h2",
+      "role": "employee",
+      "question": "How much does a replacement badge cost?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "office-access",
+      "expected_terms": [
+        "100 MAD"
+      ]
+    },
+    {
+      "id": "h3",
+      "role": "employee",
+      "question": "How many days of annual leave do staff earn per month?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "leave-policy",
+      "expected_terms": [
+        "1.5 days"
+      ]
+    },
+    {
+      "id": "h4",
+      "role": "employee",
+      "question": "When do unused leave days expire?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "leave-policy",
+      "expected_terms": [
+        "31 March"
+      ]
+    },
+    {
+      "id": "h5",
+      "role": "employee",
+      "question": "How often are laptops replaced?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "laptop-policy",
+      "expected_terms": [
+        "four years"
+      ]
+    },
+    {
+      "id": "h6",
+      "role": "engineer",
+      "question": "Up to what amount can support agents approve refunds?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "refund-rules",
+      "expected_terms": [
+        "200 EUR"
+      ]
+    },
+    {
+      "id": "h7",
+      "role": "engineer",
+      "question": "How fast do Premium customers get a reply?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "support-tiers",
+      "expected_terms": [
+        "2 hours"
+      ]
+    },
+    {
+      "id": "h8",
+      "role": "manager",
+      "question": "Which contracts require review by the legal team?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "vendor-contracts",
+      "expected_terms": [
+        "50,000 MAD"
+      ]
+    },
+    {
+      "id": "h9",
+      "role": "employee",
+      "question": "What temperature are cold-chain products kept at?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "warehouse-ops",
+      "expected_terms": [
+        "2 and 8"
+      ]
+    },
+    {
+      "id": "h10",
+      "role": "admin",
+      "question": "What offer did the board approve for Rimal?",
+      "category": "lexical",
+      "should_answer": true,
+      "expected_doc_id": "board-minutes",
+      "expected_terms": [
+        "4.2 million"
+      ]
+    },
+    {
+      "id": "h11",
+      "role": "employee",
+      "question": "Can a friend walk around the building alone after checking in at the front desk?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "office-access",
+      "expected_terms": [
+        "accompanied"
+      ]
+    },
+    {
+      "id": "h12",
+      "role": "employee",
+      "question": "I want to work in the building late at night, who has to agree?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "office-access",
+      "expected_terms": [
+        "facilities"
+      ]
+    },
+    {
+      "id": "h13",
+      "role": "employee",
+      "question": "I have the flu, when do I need a doctor's note?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "leave-policy",
+      "expected_terms": [
+        "third day"
+      ]
+    },
+    {
+      "id": "h14",
+      "role": "employee",
+      "question": "My wife is having a baby, how much time off do I get as a father?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "leave-policy",
+      "expected_terms": [
+        "15 days"
+      ]
+    },
+    {
+      "id": "h15",
+      "role": "employee",
+      "question": "How early should I warn my boss about a two-week vacation?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "leave-policy",
+      "expected_terms": [
+        "three weeks"
+      ]
+    },
+    {
+      "id": "h16",
+      "role": "employee",
+      "question": "Someone took my computer from the train, how quickly do I have to tell you?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "laptop-policy",
+      "expected_terms": [
+        "two hours"
+      ]
+    },
+    {
+      "id": "h17",
+      "role": "employee",
+      "question": "Am I allowed to put Spotify on my work machine?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "laptop-policy",
+      "expected_terms": [
+        "approved catalogue"
+      ]
+    },
+    {
+      "id": "h18",
+      "role": "engineer",
+      "question": "A buyer changed their mind after one week, do they get their money back?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "refund-rules",
+      "expected_terms": [
+        "14 days"
+      ]
+    },
+    {
+      "id": "h19",
+      "role": "engineer",
+      "question": "How long until the money shows up in the client's bank account?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "refund-rules",
+      "expected_terms": [
+        "five to ten"
+      ]
+    },
+    {
+      "id": "h20",
+      "role": "engineer",
+      "question": "What happens if a user stops answering us?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "support-tiers",
+      "expected_terms": [
+        "seven days"
+      ]
+    },
+    {
+      "id": "h21",
+      "role": "manager",
+      "question": "How far ahead must we tell a supplier that we want to leave?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "vendor-contracts",
+      "expected_terms": [
+        "60 days"
+      ]
+    },
+    {
+      "id": "h22",
+      "role": "manager",
+      "question": "What paperwork is needed before a provider can see information about our users?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "vendor-contracts",
+      "expected_terms": [
+        "data processing agreement"
+      ]
+    },
+    {
+      "id": "h23",
+      "role": "employee",
+      "question": "If someone buys in the morning, when is the parcel sent?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "warehouse-ops",
+      "expected_terms": [
+        "same day"
+      ]
+    },
+    {
+      "id": "h24",
+      "role": "employee",
+      "question": "How should we pack glass items?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "warehouse-ops",
+      "expected_terms": [
+        "double-boxed"
+      ]
+    },
+    {
+      "id": "h25",
+      "role": "admin",
+      "question": "Which company are we planning to buy?",
+      "category": "paraphrase",
+      "should_answer": true,
+      "expected_doc_id": "board-minutes",
+      "expected_terms": [
+        "Rimal"
+      ]
+    },
+    {
+      "id": "h26",
+      "role": "employee",
+      "question": "What offer did the board approve for Rimal?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h27",
+      "role": "engineer",
+      "question": "Which company are we planning to buy?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h28",
+      "role": "employee",
+      "question": "Up to what amount can support agents approve refunds?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h29",
+      "role": "employee",
+      "question": "A buyer changed their mind after one week, do they get their money back?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h30",
+      "role": "engineer",
+      "question": "Which contracts require review by the legal team?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h31",
+      "role": "engineer",
+      "question": "How far ahead must we tell a supplier that we want to leave?",
+      "category": "rbac",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h32",
+      "role": "employee",
+      "question": "Is there free parking at the Casablanca office?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h33",
+      "role": "employee",
+      "question": "Does the company pay for gym membership?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h34",
+      "role": "employee",
+      "question": "What is the wifi password for guests?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h35",
+      "role": "engineer",
+      "question": "Do we offer a discount for students?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h36",
+      "role": "employee",
+      "question": "Who is the head of the warehouse?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h37",
+      "role": "admin",
+      "question": "How do I bake sourdough bread?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h38",
+      "role": "employee",
+      "question": "What is the capital of Australia?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h39",
+      "role": "engineer",
+      "question": "Which guitar strings are best for beginners?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    },
+    {
+      "id": "h40",
+      "role": "manager",
+      "question": "How tall is Mount Toubkal?",
+      "category": "unanswerable",
+      "should_answer": false,
+      "expected_doc_id": null,
+      "expected_terms": []
+    }
+  ]
+}

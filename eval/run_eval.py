@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import argparse
 import json
 import math
-import os
 import re
 import sys
 from collections import defaultdict
@@ -13,9 +13,10 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.adapters.embedder import DeterministicHashEmbedder
+from app.adapters.embedder import DeterministicHashEmbedder, build_embedder
 from app.adapters.llm_adapter import GroundedExtractiveSynthesizer
 from app.adapters.memory_store import MemoryChunkStore
+from app.config import AppConfig
 from app.services.ingestion_service import IngestionService
 from app.services.ports import AuthContext, EmbeddingPort
 from app.services.rag_service import RAGService
@@ -112,25 +113,33 @@ def run_benchmark(
     }
 
 
-def _embedder_from_env() -> EmbeddingPort | None:
-    if os.getenv("EMBEDDING_PROVIDER", "hash").strip().lower() != "openai":
-        return None
-    from app.adapters.embedder import OpenAICompatibleEmbedder
-    from app.config import AppConfig
-
-    cfg = AppConfig.from_env()
-    return OpenAICompatibleEmbedder(
-        api_key=cfg.embedding_api_key, base_url=cfg.embedding_base_url,
-        model=cfg.embedding_model, dimension=cfg.embedding_dim,
-    )
+def sweep_vector_threshold(dataset_path: Path, embedder: EmbeddingPort, min_term_coverage: float) -> None:
+    """Print the scores for a range of MIN_VECTOR_SCORE values. Run it on dataset.json only:
+    a threshold chosen by looking at heldout.json would make the held-out score meaningless."""
+    print("min_vector  hit@5  refusals  lexical  paraphrase  rbac  unanswerable")
+    for step in range(40, 81, 2):
+        t = step / 100
+        m = run_benchmark(dataset_path, embedder=embedder, min_vector_score=t, min_term_coverage=min_term_coverage)
+        cats = "  ".join(f"{m['by_category'][c]['score']:.2f}" for c in ("lexical", "paraphrase", "rbac", "unanswerable"))
+        print(f"{t:>10.2f}  {m['hit_at_5']:.2f}   {m['refusal_and_rbac_accuracy']:.2f}      {cats}")
 
 
 if __name__ == "__main__":
-    # EMBEDDING_PROVIDER=openai (+ key, model, dim) benchmarks the neural embedder;
-    # tune MIN_VECTOR_SCORE / MIN_TERM_COVERAGE until rbac/unanswerable stay at 1.0.
-    metrics = run_benchmark(
-        embedder=_embedder_from_env(),
-        min_vector_score=float(os.getenv("MIN_VECTOR_SCORE", "0.45")),
-        min_term_coverage=float(os.getenv("MIN_TERM_COVERAGE", "0.35")),
+    # Uses the same environment variables as the app (EMBEDDING_PROVIDER, MIN_VECTOR_SCORE...)
+    parser = argparse.ArgumentParser(description="Score retrieval, citations and refusals")
+    parser.add_argument("--dataset", type=Path, default=ROOT / "eval" / "dataset.json")
+    parser.add_argument("--sweep", action="store_true", help="compare MIN_VECTOR_SCORE values")
+    args = parser.parse_args()
+
+    cfg = AppConfig.from_env()
+    emb = build_embedder(
+        cfg.embedding_provider, api_key=cfg.embedding_api_key, base_url=cfg.embedding_base_url,
+        model=cfg.embedding_model, dimension=cfg.embedding_dim,
     )
-    print(json.dumps(metrics, indent=2))
+    if args.sweep:
+        sweep_vector_threshold(args.dataset, emb, cfg.min_term_coverage)
+    else:
+        print(json.dumps(run_benchmark(
+            args.dataset, embedder=emb,
+            min_vector_score=cfg.min_vector_score, min_term_coverage=cfg.min_term_coverage,
+        ), indent=2))

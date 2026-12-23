@@ -6,6 +6,7 @@ import math
 import re
 import urllib.error
 import urllib.request
+from typing import Any
 
 from app.errors.exceptions import UpstreamServiceError
 
@@ -16,7 +17,7 @@ class DeterministicHashEmbedder:
     """Zero-dependency feature-hashing embedder (word unigrams + char 3-grams) for offline dev & CI.
 
     It matches shared words and word stems, not meaning: "salary" and "compensation"
-    land far apart. Use OpenAICompatibleEmbedder for semantic retrieval.
+    land far apart. Use LocalNeuralEmbedder or OpenAICompatibleEmbedder for semantic retrieval.
     """
 
     def __init__(self, dimension: int = 128) -> None:
@@ -60,6 +61,41 @@ class DeterministicHashEmbedder:
 def _normalize(vec: list[float]) -> tuple[float, ...]:
     norm = math.sqrt(sum(v * v for v in vec))
     return tuple(v / norm for v in vec) if norm else tuple(vec)
+
+
+class LocalNeuralEmbedder:
+    """Neural embeddings on CPU through fastembed (ONNX): no API key, text stays on this machine.
+
+    The model is downloaded once, on first start. Questions and passages are encoded
+    differently because BGE-style models expect an instruction in front of a query,
+    so embed() is for questions and embed_many() is for document chunks.
+    """
+
+    def __init__(self, *, model: str, dimension: int, backend: Any | None = None) -> None:
+        if backend is None:
+            try:
+                from fastembed import TextEmbedding
+            except ImportError as exc:
+                raise RuntimeError(
+                    "EMBEDDING_PROVIDER=local needs fastembed: pip install -r requirements-local.txt"
+                ) from exc
+            backend = TextEmbedding(model_name=model)
+        self._backend = backend
+        self._dim = dimension
+        # Fail at startup, not on the first upload, when the model and the column disagree
+        size = len(self.embed("dimension check"))
+        if size != dimension:
+            raise ValueError(f"{model} returns {size}-dimensional vectors but EMBEDDING_DIM={dimension}")
+
+    @property
+    def dimension(self) -> int:
+        return self._dim
+
+    def embed(self, text: str) -> tuple[float, ...]:
+        return _normalize([float(x) for x in next(iter(self._backend.query_embed(text)))])
+
+    def embed_many(self, texts: list[str]) -> list[tuple[float, ...]]:
+        return [_normalize([float(x) for x in v]) for v in self._backend.passage_embed(texts)]
 
 
 class OpenAICompatibleEmbedder:
@@ -111,3 +147,13 @@ class OpenAICompatibleEmbedder:
                 f"Embedding service returned vectors that do not match EMBEDDING_DIM={self._dim}"
             )
         return [_normalize([float(x) for x in v]) for v in vectors]
+
+
+def build_embedder(
+    provider: str, *, dimension: int, model: str = "", api_key: str = "", base_url: str = ""
+) -> DeterministicHashEmbedder | LocalNeuralEmbedder | OpenAICompatibleEmbedder:
+    if provider == "local":
+        return LocalNeuralEmbedder(model=model, dimension=dimension)
+    if provider == "openai":
+        return OpenAICompatibleEmbedder(api_key=api_key, base_url=base_url, model=model, dimension=dimension)
+    return DeterministicHashEmbedder(dimension=dimension)

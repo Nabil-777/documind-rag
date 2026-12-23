@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+LOCAL_EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
+
 
 @dataclass(frozen=True)
 class AppConfig:
@@ -26,8 +28,9 @@ class AppConfig:
     embedding_base_url: str = ""
     embedding_model: str = ""
     # A chunk counts as evidence when it covers MIN_TERM_COVERAGE of the question's
-    # IDF-weighted terms, or its cosine reaches MIN_VECTOR_SCORE. Both were tuned on
-    # eval/dataset.json for the hash embedder; recalibrate for neural embeddings.
+    # IDF-weighted terms, or its cosine reaches MIN_VECTOR_SCORE. Cosine ranges differ
+    # per model: 0.45 suits the hash embedder and 0.62 the local model, both chosen on
+    # eval/dataset.json. Recalibrate for any other model (run_eval.py --sweep).
     min_vector_score: float = 0.45
     min_term_coverage: float = 0.35
 
@@ -54,11 +57,16 @@ class AppConfig:
         demo_read_only = _flag("DEMO_READ_ONLY", "true" if storage == "pgvector" else "false")
 
         embedding_provider = os.getenv("EMBEDDING_PROVIDER", "hash").strip().lower()
-        if embedding_provider not in {"hash", "openai"}:
+        if embedding_provider not in {"hash", "local", "openai"}:
             raise ValueError(f"Unsupported EMBEDDING_PROVIDER: {embedding_provider}")
         embedding_api_key = os.getenv("EMBEDDING_API_KEY", "").strip()
         if embedding_provider == "openai" and not embedding_api_key:
             raise ValueError("EMBEDDING_API_KEY is required when EMBEDDING_PROVIDER=openai")
+
+        # The local model returns 384 values; hash and API vectors can be any size
+        default_dim = "384" if embedding_provider == "local" else "128"
+        default_vector_score = "0.62" if embedding_provider == "local" else "0.45"
+        default_model = LOCAL_EMBEDDING_MODEL if embedding_provider == "local" else "text-embedding-3-small"
 
         return cls(
             env=env,
@@ -66,7 +74,7 @@ class AppConfig:
             database_url=db_url,
             jwt_secret=jwt_secret,
             allowed_origins=origins,
-            embedding_dim=int(os.getenv("EMBEDDING_DIM", "128")),
+            embedding_dim=int(os.getenv("EMBEDDING_DIM", default_dim)),
             min_relevance_score=float(os.getenv("MIN_RELEVANCE_SCORE", "0.18")),
             llm_provider=os.getenv("LLM_PROVIDER", "extractive").strip().lower(),
             llm_api_key=os.getenv("LLM_API_KEY", "").strip(),
@@ -77,8 +85,8 @@ class AppConfig:
             embedding_provider=embedding_provider,
             embedding_api_key=embedding_api_key,
             embedding_base_url=os.getenv("EMBEDDING_BASE_URL", "https://api.openai.com/v1").strip(),
-            embedding_model=os.getenv("EMBEDDING_MODEL", "text-embedding-3-small").strip(),
-            min_vector_score=float(os.getenv("MIN_VECTOR_SCORE", "0.45")),
+            embedding_model=os.getenv("EMBEDDING_MODEL", default_model).strip(),
+            min_vector_score=float(os.getenv("MIN_VECTOR_SCORE", default_vector_score)),
             min_term_coverage=float(os.getenv("MIN_TERM_COVERAGE", "0.35")),
         )
 
