@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from typing import Any
 
 from app.services.hybrid_search import hybrid_rank
@@ -9,6 +10,7 @@ from app.services.ports import (
     ChunkStorePort,
     EmbeddingPort,
     LLMSynthesizerPort,
+    RerankerPort,
     ScoredChunk,
 )
 from app.validators.query_validator import validate_query_payload
@@ -30,6 +32,9 @@ class RAGService:
         min_vector_score: float = 0.45,
         min_term_coverage: float = 0.35,
         candidate_pool: int = 50,
+        reranker: RerankerPort | None = None,
+        min_rerank_score: float = -9.0,
+        rerank_pool: int = 20,
     ) -> None:
         self._store = store
         self._embedder = embedder
@@ -38,6 +43,9 @@ class RAGService:
         self._min_vector_score = min_vector_score
         self._min_term_coverage = min_term_coverage
         self._candidate_pool = candidate_pool
+        self._reranker = reranker
+        self._min_rerank_score = min_rerank_score
+        self._rerank_pool = rerank_pool
 
     def answer_question(self, auth: AuthContext, raw_payload: Any) -> dict[str, Any]:
         t0 = time.perf_counter()
@@ -51,8 +59,12 @@ class RAGService:
             auth.roles, question, query_vec, max(self._candidate_pool, top_k * 10)
         )
         ranked = hybrid_rank(
-            question, query_vec, candidates, top_k=top_k, min_vector_score=self._min_vector_score
+            question, query_vec, candidates,
+            top_k=max(self._rerank_pool, top_k) if self._reranker else top_k,
+            min_vector_score=self._min_vector_score,
         )
+        if self._reranker:
+            ranked = self._rerank(question, ranked)[:top_k]
 
         grounded = self._filter_grounded(ranked)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -76,6 +88,7 @@ class RAGService:
                 "score": s.rrf_score,
                 "bm25": s.bm25_score,
                 "vector": s.vector_score,
+                "rerank": s.rerank_score,
                 "excerpt": s.chunk.content[:180],
             }
             for s in grounded
@@ -88,7 +101,16 @@ class RAGService:
             "authorized_scope": sorted(auth.roles),
         }
 
+    def _rerank(self, question: str, ranked: list[ScoredChunk]) -> list[ScoredChunk]:
+        scores = self._reranker.score(question, [f"{s.chunk.title} {s.chunk.content}" for s in ranked])
+        rescored = [replace(s, rerank_score=round(x, 4)) for s, x in zip(ranked, scores, strict=True)]
+        return sorted(rescored, key=lambda s: s.rerank_score, reverse=True)
+
     def _is_evidence(self, s: ScoredChunk) -> bool:
+        # The reranker orders passages well, but gives low scores to correct answers worded
+        # differently. So it can only add evidence, never veto the checks below.
+        if s.rerank_score is not None and s.rerank_score >= self._min_rerank_score:
+            return True
         # Evidence is a chunk that covers enough of the question's key terms, or a
         # strong vector match (the path that lets neural embeddings answer paraphrases)
         return s.rrf_score >= self._min_relevance_score and (

@@ -62,7 +62,23 @@ Every answer given cites only retrieved chunks (`answered_citation_accuracy` = 1
 
 - **What improved:** questions that share no key words with their source went from never answered to answered 6 times out of 15.
 - **What it cost:** the engine answered 3 questions it should have refused, against 1 before. It cited documents the user is allowed to read but that do not contain the answer. Role filtering happens before ranking, so no restricted document was returned.
-- **Why not more:** one cosine cut-off cannot separate a good paraphrase from a related question with no answer; their scores overlap (`python eval/run_eval.py --sweep`). A cross-encoder reranker is the next thing to try, on a new held-out set.
+- **Why not more:** one cosine cut-off cannot separate a good paraphrase from a related question with no answer; their scores overlap (`python eval/run_eval.py --sweep`).
+
+### Reranker on a second held-out set
+
+`eval/heldout_v2.json` has 8 more documents and 50 questions, written before the reranker was run. 8 of its 12 questions with no answer are close to the documents' subjects on purpose, so refusing is harder than in the first set. Once the first held-out set had been reported above, it was used together with `dataset.json` to choose `MIN_RERANK_SCORE` (-9); the second set was scored once, after that choice.
+
+| Second held-out set | Queries | Hash | Local model | Local model + reranker |
+|---|---:|---:|---:|---:|
+| Lexical, Hit@5 | 10 | 100% | 100% | 100% |
+| **Paraphrase, Hit@5** | 20 | 0% | 30% | **55%** |
+| Correct refusals (RBAC + no answer) | 20 | 70% | 70% | 65% |
+| p95 latency (laptop CPU) | 50 | <1 ms | 22 ms | 325 ms |
+
+- **What improved:** 11 of 20 paraphrases answered instead of 6.
+- **What it cost:** one more wrong answer among the 20 questions to refuse, and about 0.3 s per question. No restricted document was cited: the reranker only receives chunks the role may read.
+- **What did not work:** letting the reranker alone decide when to answer. It ordered the chunks well on the two earlier sets (right document first for 20 of 21 paraphrases, 14 without it) but gave low scores to correct answers worded differently, so paraphrase Hit@5 fell. It now sets the order and can add evidence, but cannot veto.
+- **Still weak:** half of the questions with no answer in the documents get a related passage instead of a refusal. Checking the answer against the passage with an LLM is the next thing to try.
 
 ---
 
@@ -114,13 +130,15 @@ Import the repository in Vercel (`api/index.py` is the entrypoint, `vercel.json`
 | `EMBEDDING_*`, `MIN_*` | same values used when migrating and evaluating |
 | `DEMO_MODE` | `true` for the public console (read-only with Neon), `false` to turn it off |
 
-### 6. Neural embeddings
+### 6. Neural embeddings and reranking
 **Local, no API key.** Runs on CPU and text never leaves the machine. The first start downloads the model (about 67 MB); vectors have 384 dimensions.
 ```bash
 pip install -r requirements-local.txt
 EMBEDDING_PROVIDER=local uvicorn app.main:app --port 8000
 EMBEDDING_PROVIDER=local python eval/run_eval.py --dataset eval/heldout.json
 ```
+Add `RERANKER=local` to rerank the best 20 candidates with `ms-marco-MiniLM-L-6-v2` (about 91 MB, downloaded on first start).
+
 With pgvector, create the schema with the same provider: the column size is fixed at creation.
 
 **Hosted.** Any OpenAI-style `/embeddings` endpoint works. The adapter sends `dimensions` so vectors match `EMBEDDING_DIM`, batches 64 texts per call, and returns `503` if the service is down or returns the wrong size.

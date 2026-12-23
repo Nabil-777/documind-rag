@@ -6,6 +6,7 @@ import math
 import re
 import sys
 from collections import defaultdict
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -16,9 +17,10 @@ if str(ROOT) not in sys.path:
 from app.adapters.embedder import DeterministicHashEmbedder, build_embedder
 from app.adapters.llm_adapter import GroundedExtractiveSynthesizer
 from app.adapters.memory_store import MemoryChunkStore
+from app.adapters.reranker import LocalCrossEncoderReranker
 from app.config import AppConfig
 from app.services.ingestion_service import IngestionService
-from app.services.ports import AuthContext, EmbeddingPort
+from app.services.ports import AuthContext, EmbeddingPort, RerankerPort
 from app.services.rag_service import RAGService
 
 CITATION_RE = re.compile(r"\[([a-zA-Z0-9._-]+#p\d+_c\d+)\]")
@@ -30,6 +32,8 @@ def run_benchmark(
     embedder: EmbeddingPort | None = None,
     min_vector_score: float = 0.45,
     min_term_coverage: float = 0.35,
+    reranker: RerankerPort | None = None,
+    min_rerank_score: float = -9.0,
 ) -> dict[str, Any]:
     """Score retrieval, citations and refusals on eval/dataset.json.
 
@@ -46,6 +50,7 @@ def run_benchmark(
     rag = RAGService(
         store, embedder, GroundedExtractiveSynthesizer(),
         min_relevance_score=0.18, min_vector_score=min_vector_score, min_term_coverage=min_term_coverage,
+        reranker=reranker, min_rerank_score=min_rerank_score,
     )
 
     admin_auth = AuthContext(user_id="eval-admin", roles=frozenset({"admin"}))
@@ -113,33 +118,62 @@ def run_benchmark(
     }
 
 
-def sweep_vector_threshold(dataset_path: Path, embedder: EmbeddingPort, min_term_coverage: float) -> None:
-    """Print the scores for a range of MIN_VECTOR_SCORE values. Run it on dataset.json only:
-    a threshold chosen by looking at heldout.json would make the held-out score meaningless."""
-    print("min_vector  hit@5  refusals  lexical  paraphrase  rbac  unanswerable")
-    for step in range(40, 81, 2):
-        t = step / 100
-        m = run_benchmark(dataset_path, embedder=embedder, min_vector_score=t, min_term_coverage=min_term_coverage)
-        cats = "  ".join(f"{m['by_category'][c]['score']:.2f}" for c in ("lexical", "paraphrase", "rbac", "unanswerable"))
-        print(f"{t:>10.2f}  {m['hit_at_5']:.2f}   {m['refusal_and_rbac_accuracy']:.2f}      {cats}")
+class _CachedModels:
+    """Remembers embeddings and reranker scores, so a sweep runs each model once per text, not once per threshold."""
+
+    def __init__(self, embedder: EmbeddingPort, reranker: RerankerPort | None) -> None:
+        self.dimension = embedder.dimension
+        self.embed = lru_cache(maxsize=None)(embedder.embed)
+        self._embed_many = lru_cache(maxsize=None)(lambda texts: embedder.embed_many(list(texts)))
+        self._score = lru_cache(maxsize=None)(lambda q, passages: reranker.score(q, list(passages)))
+
+    def embed_many(self, texts: list[str]) -> list[tuple[float, ...]]:
+        return self._embed_many(tuple(texts))
+
+    def score(self, question: str, passages: list[str]) -> list[float]:
+        return self._score(question, tuple(passages))
+
+
+CATEGORIES = ("lexical", "paraphrase", "rbac", "unanswerable")
+
+
+def sweep_threshold(dataset_path: Path, setting: str, values: list[float], **kwargs: Any) -> None:
+    """Print the scores for a range of one threshold. Do not run it on the newest held-out set:
+    a threshold chosen by looking at that set would make its score meaningless."""
+    models = _CachedModels(kwargs["embedder"], kwargs["reranker"])
+    kwargs = {**kwargs, "embedder": models, "reranker": models if kwargs["reranker"] else None}
+    print(f"{setting}  hit@5  refusals  " + "  ".join(CATEGORIES))
+    for t in values:
+        m = run_benchmark(dataset_path, **{**kwargs, setting: t})
+        cats = "  ".join(f"{m['by_category'][c]['score']:.2f}" for c in CATEGORIES)
+        print(f"{t:>{len(setting)}.3f}  {m['hit_at_5']:.2f}   {m['refusal_and_rbac_accuracy']:.2f}      {cats}")
 
 
 if __name__ == "__main__":
-    # Uses the same environment variables as the app (EMBEDDING_PROVIDER, MIN_VECTOR_SCORE...)
+    # Uses the same environment variables as the app (EMBEDDING_PROVIDER, RERANKER, MIN_VECTOR_SCORE...)
     parser = argparse.ArgumentParser(description="Score retrieval, citations and refusals")
     parser.add_argument("--dataset", type=Path, default=ROOT / "eval" / "dataset.json")
-    parser.add_argument("--sweep", action="store_true", help="compare MIN_VECTOR_SCORE values")
+    parser.add_argument(
+        "--sweep", action="store_true", help="compare MIN_RERANK_SCORE values, or MIN_VECTOR_SCORE without a reranker"
+    )
     args = parser.parse_args()
 
     cfg = AppConfig.from_env()
-    emb = build_embedder(
-        cfg.embedding_provider, api_key=cfg.embedding_api_key, base_url=cfg.embedding_base_url,
-        model=cfg.embedding_model, dimension=cfg.embedding_dim,
-    )
-    if args.sweep:
-        sweep_vector_threshold(args.dataset, emb, cfg.min_term_coverage)
+    settings: dict[str, Any] = {
+        "embedder": build_embedder(
+            cfg.embedding_provider, api_key=cfg.embedding_api_key, base_url=cfg.embedding_base_url,
+            model=cfg.embedding_model, dimension=cfg.embedding_dim,
+        ),
+        "reranker": LocalCrossEncoderReranker(model=cfg.reranker_model) if cfg.reranker == "local" else None,
+        "min_vector_score": cfg.min_vector_score,
+        "min_term_coverage": cfg.min_term_coverage,
+        "min_rerank_score": cfg.min_rerank_score,
+    }
+    if not args.sweep:
+        print(json.dumps(run_benchmark(args.dataset, **settings), indent=2))
+    elif settings["reranker"]:
+        sweep_threshold(
+            args.dataset, "min_rerank_score", [float(x) for x in range(-12, 3)], **settings
+        )
     else:
-        print(json.dumps(run_benchmark(
-            args.dataset, embedder=emb,
-            min_vector_score=cfg.min_vector_score, min_term_coverage=cfg.min_term_coverage,
-        ), indent=2))
+        sweep_threshold(args.dataset, "min_vector_score", [x / 100 for x in range(40, 81, 2)], **settings)
