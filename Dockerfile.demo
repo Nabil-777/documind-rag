@@ -1,0 +1,23 @@
+# Public read-only demo: neural embeddings and reranker on CPU, sample documents in memory.
+# Fits a 512 MB container. The models are baked in, so a cold start downloads nothing.
+FROM python:3.12-slim AS builder
+WORKDIR /build
+COPY requirements.txt requirements-local.txt ./
+RUN pip install --no-cache-dir --prefix=/install -r requirements-local.txt
+
+FROM python:3.12-slim
+WORKDIR /app
+RUN addgroup --system app && adduser --system --ingroup app app
+COPY --from=builder /install /usr/local
+COPY app ./app
+ENV FASTEMBED_CACHE_PATH=/models
+RUN python -c "from app.config import LOCAL_EMBEDDING_MODEL as e, LOCAL_RERANKER_MODEL as r; \
+from app.adapters.embedder import LocalNeuralEmbedder; from app.adapters.reranker import LocalCrossEncoderReranker; \
+LocalNeuralEmbedder(model=e, dimension=384); LocalCrossEncoderReranker(model=r)" && chmod -R a+rX /models
+# JWT_SECRET is not set here on purpose: production refuses to start without a real one
+ENV APP_ENV=production STORAGE_BACKEND=memory DEMO_MODE=true DEMO_READ_ONLY=true \
+    EMBEDDING_PROVIDER=local RERANKER=local \
+    HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 PYTHONUNBUFFERED=1
+USER app
+EXPOSE 8000
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

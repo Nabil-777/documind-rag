@@ -149,6 +149,14 @@ EMBEDDING_MODEL=gemini-embedding-001 EMBEDDING_DIM=768 \
 python eval/run_eval.py        # then tune MIN_VECTOR_SCORE / MIN_TERM_COVERAGE
 ```
 
+### 7. Free public demo on Render
+`render.yaml` deploys `Dockerfile.demo`: both models baked in, sample documents in memory, demo tokens that cannot add or delete documents. In Render choose **New > Blueprint** and select the repository; `JWT_SECRET` is generated there. To try it locally with the same limits:
+```bash
+docker build -f Dockerfile.demo -t documind-demo .
+docker run --rm --memory 512m --cpus 0.1 -p 8000:8000 -e JWT_SECRET="$(openssl rand -hex 32)" documind-demo
+```
+Under those limits on a laptop it started in 14 s, peaked at about 370 MB and answered in about 1 s; five questions at once took 6 to 7 s. The free plan sleeps after 15 minutes without traffic, so the first visit is slower.
+
 ---
 
 ## API

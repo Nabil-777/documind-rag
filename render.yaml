@@ -1,0 +1,13 @@
+# Render Blueprint: the free public demo (512 MB, sleeps after 15 minutes without traffic)
+services:
+  - type: web
+    name: documind-rag
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile.demo
+    healthCheckPath: /api/health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
