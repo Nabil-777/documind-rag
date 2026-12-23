@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from app.adapters.auth_adapter import HmacJwtAuthAdapter
-from app.adapters.embedder import DeterministicHashEmbedder, OpenAICompatibleEmbedder
+from app.adapters.embedder import build_embedder
 from app.adapters.llm_adapter import (
     GroundedExtractiveSynthesizer,
     OpenAICompatibleSynthesizer,
@@ -34,15 +34,12 @@ def create_app(
     chunk_store = store or (
         PgVectorChunkStore(cfg.database_url) if cfg.storage_backend == "pgvector" else MemoryChunkStore()
     )
-    emb = embedder or (
-        OpenAICompatibleEmbedder(
-            api_key=cfg.embedding_api_key,
-            base_url=cfg.embedding_base_url,
-            model=cfg.embedding_model,
-            dimension=cfg.embedding_dim,
-        )
-        if cfg.embedding_provider == "openai"
-        else DeterministicHashEmbedder(dimension=cfg.embedding_dim)
+    emb = embedder or build_embedder(
+        cfg.embedding_provider,
+        api_key=cfg.embedding_api_key,
+        base_url=cfg.embedding_base_url,
+        model=cfg.embedding_model,
+        dimension=cfg.embedding_dim,
     )
     extractive = GroundedExtractiveSynthesizer()
     synth = synthesizer or (

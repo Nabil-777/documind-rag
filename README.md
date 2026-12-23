@@ -20,7 +20,7 @@ flowchart LR
     Routes --> Validators["Validators (mass-assignment & prompt-injection guard)"]
     Validators --> Services["Domain services (ingestion / hybrid ranking / RAG)"]
     Services -->|"typing.Protocol ports"| Store["PgVectorChunkStore (Postgres / Neon) or MemoryChunkStore"]
-    Services -->|"typing.Protocol ports"| Emb["EmbeddingPort (hash or any OpenAI-style /embeddings API)"]
+    Services -->|"typing.Protocol ports"| Emb["EmbeddingPort (hash, local ONNX model, or any OpenAI-style /embeddings API)"]
     Services -->|"typing.Protocol ports"| LLM["LLMSynthesizerPort (extractive or OpenAI-compatible LLM)"]
 ```
 
@@ -46,9 +46,23 @@ flowchart LR
 Every answer given cites only retrieved chunks (`answered_citation_accuracy` = 100%, gated). P95 latency in memory is under 1 ms.
 
 **Read these numbers honestly:**
-- The hash embedder matches words and word stems, not meaning, so it misses paraphrases ("food each day on a work trip" never finds "meal allowance"). The 17% is the reason the neural embedding adapter exists. Set `EMBEDDING_PROVIDER=openai` and re-run the eval to measure it.
-- `MIN_TERM_COVERAGE` and `MIN_VECTOR_SCORE` were tuned on this same dataset. On it, answerable questions cover at least 0.38 of their terms and refusals at most 0.31, a narrow margin. A held-out question set is the next step before trusting the thresholds on new documents.
-- The dataset is small and hand-written. It catches regressions; it is not a benchmark.
+- The hash embedder matches words and word stems, not meaning, so it misses paraphrases ("food each day on a work trip" never finds "meal allowance"). The 17% is the reason the neural embedding adapters exist; the next section measures the local one.
+- `MIN_TERM_COVERAGE` and `MIN_VECTOR_SCORE` were tuned on this same dataset. On it, answerable questions cover at least 0.38 of their terms and refusals at most 0.31, a narrow margin. The held-out set below shows how far they carry over to new documents.
+- Both datasets are small and hand-written. They catch regressions; they are not benchmarks.
+
+### Neural embeddings on a held-out set
+
+`eval/heldout.json` has 8 other documents and 40 questions. It was written before the neural model was run, and no threshold was tuned on it. The local model's `MIN_VECTOR_SCORE` (0.62) is the lowest value that kept every refusal correct on `dataset.json`.
+
+| Held-out category | Queries | Hash embedder | Local model (`bge-small-en-v1.5`) |
+|---|---:|---:|---:|
+| Lexical, Hit@5 | 10 | 100% | 100% |
+| **Paraphrase, Hit@5** | 15 | **0%** | **40%** |
+| Correct refusals (RBAC + no answer in the documents) | 15 | 93% | 80% |
+
+- **What improved:** questions that share no key words with their source went from never answered to answered 6 times out of 15.
+- **What it cost:** the engine answered 3 questions it should have refused, against 1 before. It cited documents the user is allowed to read but that do not contain the answer. Role filtering happens before ranking, so no restricted document was returned.
+- **Why not more:** one cosine cut-off cannot separate a good paraphrase from a related question with no answer; their scores overlap (`python eval/run_eval.py --sweep`). A cross-encoder reranker is the next thing to try, on a new held-out set.
 
 ---
 
@@ -101,7 +115,15 @@ Import the repository in Vercel (`api/index.py` is the entrypoint, `vercel.json`
 | `DEMO_MODE` | `true` for the public console (read-only with Neon), `false` to turn it off |
 
 ### 6. Neural embeddings
-Any OpenAI-style `/embeddings` endpoint works. The adapter sends `dimensions` so vectors match `EMBEDDING_DIM`, batches 64 texts per call, and returns `503` if the service is down or returns the wrong size.
+**Local, no API key.** Runs on CPU and text never leaves the machine. The first start downloads the model (about 67 MB); vectors have 384 dimensions.
+```bash
+pip install -r requirements-local.txt
+EMBEDDING_PROVIDER=local uvicorn app.main:app --port 8000
+EMBEDDING_PROVIDER=local python eval/run_eval.py --dataset eval/heldout.json
+```
+With pgvector, create the schema with the same provider: the column size is fixed at creation.
+
+**Hosted.** Any OpenAI-style `/embeddings` endpoint works. The adapter sends `dimensions` so vectors match `EMBEDDING_DIM`, batches 64 texts per call, and returns `503` if the service is down or returns the wrong size.
 ```bash
 EMBEDDING_PROVIDER=openai EMBEDDING_API_KEY=... \
 EMBEDDING_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai \
