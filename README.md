@@ -1,5 +1,11 @@
 # DocuMind RAG
 
+[![CI](https://github.com/Nabil-777/documind-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/Nabil-777/documind-rag/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Hexagonal-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector%20%2B%20tsvector-4169E1?logo=postgresql&logoColor=white)](https://github.com/pgvector/pgvector)
+[![License: MIT](https://img.shields.io/badge/License-MIT-00BABC.svg)](LICENSE)
+
 **RBAC-scoped RAG engine with hybrid retrieval and an evaluation harness**, built with **Python, FastAPI, PostgreSQL (`pgvector` + `tsvector`, local or [Neon](https://neon.tech)) and a hexagonal (ports & adapters) architecture**.
 
 What it does: every chunk carries the roles allowed to read it, the store filters by role *before* anything is ranked, retrieval fuses BM25 and vector similarity, answers cite their chunks inline, and the engine refuses when the evidence is weak instead of guessing. A CI eval measures all of this, including where it falls short.
